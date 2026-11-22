@@ -2,7 +2,7 @@ from astroquery.vizier import Vizier as viz
 import os
 import pandas as pd
 
-STAR_PRESAMPLE_SIZE: int = 1000
+STAR_PRESAMPLE_SIZE: int = 2000
 ECLIPSE_BINARY_FILTER = "Per < 45"
 PULSATOR_FILTER = "dSct == 1"
 QUIET_FILTER = "`log(g)` >= 3.5 and `log(g)` <= 5" 
@@ -55,7 +55,7 @@ def get_data_3_types(sample_size_per=50):
     quiets : pd.DataFrame = catalog_cache(v, "J/ApJS/211/2")
     already_combed = set(eclipse_binary["KIC"]) | set(pulsators["KIC"])
     quiets = quiets[~quiets["KIC"].isin(already_combed)]
-    data_quiets = sample_ids(data_filter(quiets, QUIET_FILTER, "Quiets"), sample_size_per * 4)
+    data_quiets = sample_ids(data_filter(quiets, QUIET_FILTER, "Quiets"), sample_size_per * 2)
     data_quiets["label"] = 1
 
     full_data = pd.concat([data_eclipse_binary, data_quiets, data_pulsators], ignore_index=True)
