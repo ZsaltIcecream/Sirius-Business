@@ -70,6 +70,10 @@ Using the best model saved from the 3 channel model, an accuracy of 0.903 was ac
 
 - As stated above, stars can have their periods hidden due to the preprocessing step leading to further inaccuracy further on in the model, this is another thing to reduce in future revisions of the model.
 
+- Some mistakes were made with high levels of confidence, clearly indicating there is an underlying issue in the classfication of some star light curves, light curves with this issue are shown below:
+
+![high confidence mistakes](images/model_mistakes_with_high_confidence.png)
+
 ## Setup and Usage
 
 ```
