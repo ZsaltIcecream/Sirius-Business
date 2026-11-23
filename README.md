@@ -81,6 +81,7 @@ pip install -r requirements.txt
 python build_dataset.py
 python process_dataset.py
 ```
+For users who want to use CUDA, make sure you download PyTorch's CUDA version at: https://pytorch.org/get-started/locally/
 
 process_dataset.py downloads possibly thousands of stars and requires hours to complete, expect significant time investment for larger runs. Once the preprocessing is done, use your preferred choice of interfacing with python notebooks and run the notebook cells. Seeds are typically fixed, but can be changed by updating the variable within the python files.
 
