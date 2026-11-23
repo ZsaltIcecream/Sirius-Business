@@ -60,7 +60,6 @@ def process_star(args, bin_count=1000):
             return ("skip", kic_id, "download failed")
         kepmag = lc.meta.get("KEPMAG")
 
-        #lc = lc.remove_nans().remove_outliers(sigma=SIGMA).flatten(WINDOW_LENGTH)
         lc = lc.remove_nans()
         amount_before_clean = len(lc)
         old_clean_comparison = 1 - len(lc.remove_outliers(sigma=SIGMA)) / amount_before_clean
@@ -117,4 +116,3 @@ def process_stars_into_npy(csv_path="data/ids_with_label.csv", max_workers=4):
 
 if __name__ == "__main__":
     process_stars_into_npy()
-    #process_stars_into_npy(csv_path="data/ids_small.csv")
