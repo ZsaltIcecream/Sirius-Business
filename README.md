@@ -36,7 +36,7 @@ The model trains a 1D CNN feature extractor, it takes in the 3 channel folded cu
 
 ## Results
 
-The numbers below are 3 class recall accuracy with 940 stars per class, 1924 for training, 423 for validation, and 423 for testing. As well, some independent tests were run on different configurations/models to compare accuracies and impact. 
+The numbers below are 3 class recall accuracy with 940 stars per class, 1974 for training, 423 for validation, and 423 for testing. As well, some independent tests were run on different configurations/models to compare accuracies and impact. 
 
 | Model | Test accuracy |
 | --- | --- |
