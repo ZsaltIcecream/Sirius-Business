@@ -3,48 +3,15 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import lightkurve as lk
 import numpy as np
 import pandas as pd
+from preprocess import Preprocess_error, preprocess_lightcurve
 
-SIGMA = 5
-WINDOW_LENGTH = 101
 TIMEOUT_S = 180  # per star limit
-BLS_PERIOD = np.exp(np.linspace(np.log(0.5), np.log(45), 5000)) #log spaces the days
-BLS_DURATION = [0.1, 0.3]
 
 class StarTimeout(Exception):
     pass
 
 def _on_alarm(signum, frame):
     raise StarTimeout()
-
-def bin_fold_helper(lightcurve, period, bin_count=1000):
-        folded = lightcurve.fold(period)
-        phase = np.asarray(folded.time.value, dtype=float)
-        raw = np.asarray(folded.flux.value, dtype=float)
-
-        good = np.isfinite(phase) & np.isfinite(raw)
-        phase, raw = phase[good], raw[good]
-        if len(phase) < bin_count // 10 or phase.max() == phase.min():
-            return None, "Too few valid points"
-
-        pos = (phase - phase.min()) / (phase.max() - phase.min())
-        idx = np.minimum((pos * bin_count).astype(int), bin_count - 1)
-        counts = np.bincount(idx, minlength=bin_count)
-        sums = np.bincount(idx, weights=raw, minlength=bin_count)
-        flux = np.full(bin_count, np.nan)
-        filled = counts > 0
-        flux[filled] = sums[filled] / counts[filled]
-
-        if not filled.any():
-            return None, "all NaN"
-        flux[~filled] = np.interp(np.flatnonzero(~filled), np.flatnonzero(filled), flux[filled])
-
-        std = np.std(flux)
-        if std == 0:
-            return None, "Zero variance"
-        flux = (flux - np.mean(flux)) / std
-        if flux.shape != (bin_count,):
-            return None, f"bad shape {flux.shape}"
-        return flux, None
 
 def process_star(args, bin_count=1000):
     kic_id, label = args
@@ -59,27 +26,16 @@ def process_star(args, bin_count=1000):
         if lc is None:
             return ("skip", kic_id, "download failed")
         kepmag = lc.meta.get("KEPMAG")
-
-        lc = lc.remove_nans()
-        amount_before_clean = len(lc)
-        old_clean_comparison = 1 - len(lc.remove_outliers(sigma=SIGMA)) / amount_before_clean
-        lc = lc.remove_outliers(sigma=SIGMA, sigma_lower=np.inf).flatten(WINDOW_LENGTH)
-        new_clean_comparison = 1 - len(lc) / amount_before_clean
-        
-        lombscargle_period = lc.to_periodogram(method="lombscargle").period_at_max_power.value
-        bls_period = lc.to_periodogram(method="bls", period=BLS_PERIOD, duration=BLS_DURATION).period_at_max_power.value
-        
-        channels = []
-        for period in (lombscargle_period, 2 * lombscargle_period, 2 * bls_period):
-            flux, error_reason = bin_fold_helper(lc, period, bin_count)
-            if flux is None:
-                return ("skip", kic_id, error_reason)
-            channels.append(flux)
-        return ("ok", kic_id, label, np.stack(channels), kepmag, lombscargle_period, bls_period, new_clean_comparison, old_clean_comparison)
+ 
+        x, info = preprocess_lightcurve(lc, bin_count)
+        return ("ok", kic_id, label, x, kepmag, info["ls_period"], info["bls_period"],
+                info["fraction_removed"], info["fraction_removed_old_model"])
+    except Preprocess_error as error:
+        return ("skip", kic_id, str(error))
     except StarTimeout:
         return ("skip", kic_id, f"timeout after {TIMEOUT_S}s")
-    except Exception as e:
-        return ("skip", kic_id, f"{type(e).__name__}: {e}")
+    except Exception as error:
+        return ("skip", kic_id, f"{type(error).__name__}: {error}")
     finally:
         signal.alarm(0)
 
